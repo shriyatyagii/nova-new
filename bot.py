@@ -26,6 +26,7 @@ MIN_DATES_REQUIRED = 6
 # conversation states
 ASK_PERIOD_LEN, ASK_DATES = range(2)
 ADMIN_ID = 123456789  # <-- replace with your Telegram user id
+JOB_PREFIX_UTC = "daily_UTC_08_00_"
 
 # ----------------- presentation meta -----------------
 PHASE_META = {
@@ -349,6 +350,8 @@ async def daily_off(update: Update, context: ContextTypes.DEFAULT_TYPE):
     unschedule_daily_for_user(context.application, uid)
     await update.message.reply_text("daily tips off ⏸️")
 
+def _job_name_utc(uid: str) -> str:
+    return f"{JOB_PREFIX_UTC}{uid}"
 
 # ----------------- error handler -----------------
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):

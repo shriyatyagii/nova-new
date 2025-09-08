@@ -5,6 +5,8 @@ from typing import Dict, List
 import pytz
 
 from lifecycle import parse_date, get_guidance_for_day, cycle_lengths, median_cycle_len, OPENAI_MODEL
+import sys, urllib.request
+import json as _json
 
 from telegram import Update
 from telegram.ext import (
@@ -35,6 +37,25 @@ PHASE_META = {
     "ovulation_window": {"energy": "high", "focus": "social + creative, presentations"},
     "luteal": {"energy": "variable", "focus": "finish work, plan + buffer time"},
 }
+
+def preflight_check():
+    tok = os.getenv("BOT_TOKEN", "")
+    print(f"[BOOT] BOT_TOKEN len={len(tok)} head={tok[:6]} tail={tok[-4:]}")
+    if not tok:
+        print("[BOOT] BOT_TOKEN is empty -> exiting")
+        return False
+    try:
+        with urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/getMe", timeout=15) as r:
+            body = r.read().decode("utf-8", "ignore")
+            print("[BOOT] getMe status:", getattr(r, "status", "n/a"))
+            print("[BOOT] getMe body:", body[:200])
+            ok = _json.loads(body).get("ok")
+            if not ok:
+                print("[BOOT] getMe returned ok=false -> exiting")
+            return bool(ok)
+    except Exception as e:
+        print("[BOOT] getMe exception:", repr(e))
+        return False
 
 async def diag_ai(update: Update, context: ContextTypes.DEFAULT_TYPE):
     key = os.getenv("OPENAI_API_KEY", "")
@@ -393,6 +414,8 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
 
 # ----------------- wiring -----------------
 def main():
+    if not preflight_check():
+        sys.exit(1)
     if not BOT_TOKEN:
         raise SystemExit("Set BOT_TOKEN env var.")
 

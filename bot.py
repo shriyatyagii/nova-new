@@ -353,6 +353,29 @@ async def daily_off(update: Update, context: ContextTypes.DEFAULT_TYPE):
 def _job_name_utc(uid: str) -> str:
     return f"{JOB_PREFIX_UTC}{uid}"
 
+async def diag(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    bot_token = os.getenv("BOT_TOKEN", "")
+    openai_key = os.getenv("OPENAI_API_KEY", "")
+    openai_project = os.getenv("OPENAI_PROJECT", "")
+    openai_model = os.getenv("OPENAI_MODEL", "")
+
+    def mask(val: str) -> str:
+        if not val:
+            return "(not set)"
+        if len(val) <= 8:
+            return val
+        return f"{val[:4]}…{val[-4:]}"
+
+    msg = (
+        "🔍 Diagnostics\n"
+        f"BOT_TOKEN: {mask(bot_token)} (len={len(bot_token)})\n"
+        f"OPENAI_API_KEY: {mask(openai_key)} (len={len(openai_key)})\n"
+        f"OPENAI_PROJECT: {openai_project or '(not set)'}\n"
+        f"OPENAI_MODEL: {openai_model or '(not set)'}"
+    )
+    await update.message.reply_text(msg)
+
+
 # ----------------- error handler -----------------
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
     try:
@@ -404,6 +427,7 @@ def main():
     app.add_handler(CommandHandler("all_profiles", all_profiles))  # admin-only
     app.add_handler(CommandHandler("daily_on", daily_on))
     app.add_handler(CommandHandler("daily_off", daily_off))
+    app.add_handler(CommandHandler("diag", diag))
 
     # re-schedule for existing subscribers on restart
     users = load_users()
